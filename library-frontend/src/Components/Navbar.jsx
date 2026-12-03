@@ -56,7 +56,7 @@ export default function Navbar() {
         {/* Right: + New book Button */}
         <button
           type="button"
-          onClick={() => navigate('/books?new=1')}
+          onClick={() => navigate('/books/new')}
           className="bg-white text-[#198754] hover:bg-gray-100 text-sm font-medium px-3 py-1.5 rounded transition cursor-pointer shrink-0"
         >
           + New book

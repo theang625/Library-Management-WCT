@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Footer from './components/Footer';
 import Navbar from './components/Navbar';
 import AboutPage from './pages/AboutPage';
+import BookFormPage from './pages/BookFormPage';
 import BooksPage from './pages/BooksPage';
 import BorrowingsPage from './pages/BorrowingsPage';
 import CategoriesPage from './pages/CategoriesPage';
@@ -17,6 +18,8 @@ function App() {
             <Route path="/" element={<Navigate to="/books" replace />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/books" element={<BooksPage />} />
+            <Route path="/books/new" element={<BookFormPage />} />
+            <Route path="/books/:id/edit" element={<BookFormPage />} />
             <Route path="/members" element={<UsersPage />} />
             <Route path="/borrowings" element={<BorrowingsPage />} />
             <Route path="/categories" element={<CategoriesPage />} />

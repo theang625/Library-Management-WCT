@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import AlertBanner from '../components/AlertBanner';
+import DeleteConfirmModal from '../components/DeleteConfirmModal';
 import { categoriesApi } from '../services/api';
 
 export default function CategoriesPage() {
@@ -10,6 +12,8 @@ export default function CategoriesPage() {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
+  const [deletingCategory, setDeletingCategory] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const fetchCategories = useCallback(async () => {
     try {
@@ -90,40 +94,28 @@ export default function CategoriesPage() {
     setErrors({});
   };
 
-  const handleDelete = async (category) => {
-    if (!window.confirm(`Delete category "${category.name}"?`)) return;
+  const handleConfirmDelete = async () => {
+    if (!deletingCategory) return;
+    setDeleting(true);
     setIsError(false);
     try {
-      await categoriesApi.remove(category.id);
-      setCategories((prev) => prev.filter((item) => item.id !== category.id));
-      setMessage(`Category "${category.name}" deleted.`);
+      await categoriesApi.remove(deletingCategory.id);
+      setCategories((prev) => prev.filter((item) => item.id !== deletingCategory.id));
+      setMessage(`Category "${deletingCategory.name}" deleted.`);
+      setDeletingCategory(null);
     } catch (err) {
       console.error(err);
       setIsError(true);
       setMessage('Failed to delete category.');
+      setDeletingCategory(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
     <div className="max-w-6xl w-full mx-auto px-4 py-6 space-y-4">
-      {message && (
-        <div
-          className={`px-4 py-3 flex items-center justify-between text-sm rounded ${
-            isError
-              ? 'bg-red-50 text-red-700 border border-red-200'
-              : 'lib-alert-success'
-          }`}
-        >
-          <span>{isError ? message : `✓ ${message}`}</span>
-          <button
-            type="button"
-            onClick={() => setMessage('')}
-            className="font-bold opacity-70 hover:opacity-100 cursor-pointer"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+      <AlertBanner message={message} isError={isError} onClose={() => setMessage('')} />
 
       <div className="flex items-center gap-2.5">
         <h1 className="text-2xl font-bold text-gray-900">Categories</h1>
@@ -201,7 +193,7 @@ export default function CategoriesPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDelete(cat)}
+                          onClick={() => setDeletingCategory(cat)}
                           className="border border-rose-400 text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded text-xs cursor-pointer"
                         >
                           Delete
@@ -215,6 +207,16 @@ export default function CategoriesPage() {
           </div>
         )}
       </div>
+
+      <DeleteConfirmModal
+        isOpen={Boolean(deletingCategory)}
+        title="Delete category"
+        itemName={deletingCategory?.name}
+        description="This cannot be undone."
+        deleting={deleting}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeletingCategory(null)}
+      />
     </div>
   );
 }

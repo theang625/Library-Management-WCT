@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import AlertBanner from '../components/AlertBanner';
+import DeleteConfirmModal from '../components/DeleteConfirmModal';
 import { usersApi } from '../services/api';
 
 const emptyForm = { name: '', email: '', phone: '' };
@@ -12,6 +14,8 @@ export default function UsersPage() {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
+  const [deletingUser, setDeletingUser] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const fetchUsers = useCallback(async () => {
     try {
@@ -101,40 +105,28 @@ export default function UsersPage() {
     setErrors({});
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this member?')) return;
+  const handleConfirmDelete = async () => {
+    if (!deletingUser) return;
+    setDeleting(true);
     setIsError(false);
     try {
-      await usersApi.remove(id);
+      await usersApi.remove(deletingUser.id);
       setMessage('Member deleted.');
-      setUsers((prev) => prev.filter((u) => u.id !== id));
+      setUsers((prev) => prev.filter((u) => u.id !== deletingUser.id));
+      setDeletingUser(null);
     } catch (err) {
       console.error(err);
       setIsError(true);
       setMessage('Failed to delete member.');
+      setDeletingUser(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
     <div className="max-w-6xl w-full mx-auto px-4 py-6 space-y-4">
-      {message && (
-        <div
-          className={`px-4 py-3 flex items-center justify-between text-sm rounded ${
-            isError
-              ? 'bg-red-50 text-red-700 border border-red-200'
-              : 'lib-alert-success'
-          }`}
-        >
-          <span>{isError ? message : `✓ ${message}`}</span>
-          <button
-            type="button"
-            onClick={() => setMessage('')}
-            className="font-bold opacity-70 hover:opacity-100 cursor-pointer"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+      <AlertBanner message={message} isError={isError} onClose={() => setMessage('')} />
 
       <div className="flex items-center gap-2.5">
         <h1 className="text-2xl font-bold text-gray-900">Members</h1>
@@ -257,7 +249,7 @@ export default function UsersPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDelete(user.id)}
+                          onClick={() => setDeletingUser(user)}
                           className="border border-rose-400 text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded text-xs cursor-pointer"
                         >
                           Delete
@@ -271,6 +263,16 @@ export default function UsersPage() {
           </div>
         )}
       </div>
+
+      <DeleteConfirmModal
+        isOpen={Boolean(deletingUser)}
+        title="Delete member"
+        itemName={deletingUser?.name}
+        description="This cannot be undone."
+        deleting={deleting}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeletingUser(null)}
+      />
     </div>
   );
 }

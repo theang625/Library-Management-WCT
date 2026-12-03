@@ -24,6 +24,7 @@ export const usersApi = {
 
 export const booksApi = {
   list: () => api.get('books'),
+  get: (id) => api.get(`books/${id}`),
   create: (data) => api.post('books', data),
   update: (id, data) => api.put(`books/${id}`, data),
   remove: (id) => api.delete(`books/${id}`),

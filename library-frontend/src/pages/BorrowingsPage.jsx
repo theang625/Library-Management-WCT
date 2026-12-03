@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import AlertBanner from '../components/AlertBanner';
+import DeleteConfirmModal from '../components/DeleteConfirmModal';
 import { booksApi, borrowingsApi, usersApi } from '../services/api';
 
 const emptyForm = {
@@ -17,6 +19,8 @@ export default function BorrowingsPage() {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
+  const [deletingBorrowing, setDeletingBorrowing] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -111,17 +115,22 @@ export default function BorrowingsPage() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this borrowing record?')) return;
+  const handleConfirmDelete = async () => {
+    if (!deletingBorrowing) return;
+    setDeleting(true);
     setIsError(false);
     try {
-      await borrowingsApi.remove(id);
-      setBorrowings((prev) => prev.filter((item) => item.id !== id));
+      await borrowingsApi.remove(deletingBorrowing.id);
+      setBorrowings((prev) => prev.filter((item) => item.id !== deletingBorrowing.id));
       setMessage('Borrowing record deleted.');
+      setDeletingBorrowing(null);
     } catch (err) {
       console.error(err);
       setIsError(true);
       setMessage('Failed to delete borrowing.');
+      setDeletingBorrowing(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -129,24 +138,7 @@ export default function BorrowingsPage() {
 
   return (
     <div className="max-w-6xl w-full mx-auto px-4 py-6 space-y-4">
-      {message && (
-        <div
-          className={`px-4 py-3 flex items-center justify-between text-sm rounded ${
-            isError
-              ? 'bg-red-50 text-red-700 border border-red-200'
-              : 'lib-alert-success'
-          }`}
-        >
-          <span>{isError ? message : `✓ ${message}`}</span>
-          <button
-            type="button"
-            onClick={() => setMessage('')}
-            className="font-bold opacity-70 hover:opacity-100 cursor-pointer"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+      <AlertBanner message={message} isError={isError} onClose={() => setMessage('')} />
 
       <div className="flex items-center gap-2.5">
         <h1 className="text-2xl font-bold text-gray-900">Borrowings</h1>
@@ -278,7 +270,7 @@ export default function BorrowingsPage() {
                         )}
                         <button
                           type="button"
-                          onClick={() => handleDelete(item.id)}
+                          onClick={() => setDeletingBorrowing(item)}
                           className="border border-rose-400 text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded text-xs cursor-pointer"
                         >
                           Delete
@@ -292,6 +284,20 @@ export default function BorrowingsPage() {
           </div>
         )}
       </div>
+
+      <DeleteConfirmModal
+        isOpen={Boolean(deletingBorrowing)}
+        title="Delete borrowing"
+        itemName={
+          deletingBorrowing
+            ? `${deletingBorrowing.book?.title || `Book #${deletingBorrowing.book_id}`}`
+            : ''
+        }
+        description="This cannot be undone."
+        deleting={deleting}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeletingBorrowing(null)}
+      />
     </div>
   );
 }
